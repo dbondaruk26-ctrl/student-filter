@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Фільтр студентів</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; background: #f6f7fb; }
+    h1 { color: #2d6cdf; }
+    .controls { margin-bottom: 15px; display: flex; gap: 8px; }
+    input { padding: 8px; width: 280px; }
+    button { padding: 8px 14px; background: #2d6cdf; color: #fff; border: none; cursor: pointer; }
+    button:hover { background: #1c4ea6; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; background: #fff; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #eef2ff; }
+    #empty { text-align: center; padding: 10px; color: gray; }
+    .hint { color:#6b7280; font-size: 12px; margin-top: 6px; }
+    .meta { color:#374151; font-size: 14px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Список студентів — фільтр</h1>
+
+  <div class="controls">
+    <input id="query" type="text" placeholder="Введіть текст (ім'я/прізвище/рік) або число (бали)">
+    <button id="searchBtn">Пошук</button>
+  </div>
+  <div class="hint">Підказка: натисніть Enter, щоб запустити пошук • Очистьте поле та натисніть «Пошук», щоб показати всіх</div>
+  <div class="meta" id="meta"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Ім'я</th>
+        <th>Прізвище</th>
+        <th>Рік народження</th>
+        <th>Бали</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div id="empty" style="display:none">Нічого не знайдено</div>
+
+  <script>
+    // Дані студентів (можете змінювати під себе)
+    const students = [
+      { name: "Іван", surname: "Петренко", birth: 2004, score: 92 },
+      { name: "Ольга", surname: "Шевченко", birth: 2003, score: 88 },
+      { name: "Максим", surname: "Бовт", birth: 2002, score: 75 },
+      { name: "Андрій", surname: "Коваленко", birth: 2004, score: 93 },
+      { name: "Марія", surname: "Сова", birth: 2005, score: 81 },
+      { name: "Катерина", surname: "Романенко", birth: 2003, score: 88 },
+      { name: "Павло", surname: "Денисенко", birth: 2002, score: 70 },
+      { name: "Дарина", surname: "Левченко", birth: 2005, score: 95 }
+    ];
+
+    const tbody = document.getElementById("tbody");
+    const empty = document.getElementById("empty");
+    const queryInput = document.getElementById("query");
+    const searchBtn = document.getElementById("searchBtn");
+    const meta = document.getElementById("meta");
+
+    function render(rows) {
+      tbody.innerHTML = "";
+      if (rows.length === 0) {
+        empty.style.display = "block";
+        meta.textContent = "Знайдено: 0";
+        return;
+      }
+      empty.style.display = "none";
+      rows.forEach(s => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${s.name}</td>
+          <td>${s.surname}</td>
+          <td>${s.birth}</td>
+          <td>${s.score}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      meta.textContent = "Знайдено: " + rows.length;
+    }
+
+    function isYear(value) {
+      // рівно 4 цифри у розумному діапазоні
+      if (!/^\d{4}$/.test(value)) return false;
+      const y = Number(value);
+      return y >= 1900 && y <= 2100;
+    }
+
+    function isNumeric(value) {
+      // число для балів (дозволимо крапку/кому)
+      if (typeof value !== "string") return false;
+      const v = value.replace(",", ".").trim();
+      return v !== "" && !isNaN(v);
+    }
+
+    function filter() {
+      const raw = queryInput.value.trim();
+
+      if (raw === "") {
+        render(students);
+        return;
+      }
+
+      // 1) Якщо це рік (напр. 2004) — фільтруємо за birth
+      if (isYear(raw)) {
+        const year = Number(raw);
+        render(students.filter(s => s.birth === year));
+        return;
+      }
+
+      // 2) Якщо це число — фільтруємо за балами (точний збіг)
+      if (isNumeric(raw)) {
+        const num = Number(raw.replace(",", "."));
+        render(students.filter(s => Number(s.score) === num));
+        return;
+      }
+
+      // 3) Інакше — текстовий пошук по перших трьох колонках
+      const q = raw.toLowerCase();
+      render(students.filter(s =>
+        s.name.toLowerCase().includes(q) ||
+        s.surname.toLowerCase().includes(q) ||
+        String(s.birth).includes(q)
+      ));
+    }
+
+    searchBtn.addEventListener("click", filter);
+    queryInput.addEventListener("keydown", e => { if (e.key === "Enter") filter(); });
+
+    // Початковий рендер
+    render(students);
+  </script>
+</body>
+</html>
